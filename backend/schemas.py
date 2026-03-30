@@ -69,3 +69,14 @@ class FeedbackResponse(FeedbackCreate):
 
     class Config:
         from_attributes = True
+
+# ---------- POSE PREDICTION ----------
+class PosePredictionRequest(BaseModel):
+    image_b64: str
+    expected_pose: str
+
+class PosePredictionResponse(BaseModel):
+    accuracy: float
+    detected_pose: str
+    all_predictions: Optional[list] = None
+    feedback: Optional[str] = None

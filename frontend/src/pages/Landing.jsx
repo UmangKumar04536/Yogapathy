@@ -1,131 +1,78 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { FiArrowRight, FiCheckCircle, FiActivity, FiVideo } from "react-icons/fi";
 
 export default function Landing() {
+  const navigate = useNavigate();
+
   return (
-    <div style={styles.page}>
-      <header style={styles.nav}>
-        <div style={styles.brand}>Yogapathy</div>
-        <nav style={styles.navLinks}>
-          <Link to="/login" style={styles.link}>
-            Login
-          </Link>
-          <Link to="/register" style={{ ...styles.link, ...styles.primary }}>
-            Get Started
-          </Link>
+    <div className="auth-page auth-bg-animated" style={{ padding: '0', justifyContent: 'flex-start' }}>
+      
+      {/* Top Navbar */}
+      <header style={{ width: '100%', padding: '20px 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255,255,255,0.1)', position: 'sticky', top: 0, zIndex: 100 }}>
+        <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#fff', letterSpacing: '1px' }}>
+          <span style={{ color: '#2ecc71' }}>Yoga</span>pathy
+        </div>
+        <nav style={{ display: 'flex', gap: '15px' }}>
+          <Link to="/login" className="glass-btn" style={{ padding: '8px 20px', fontSize: '0.9rem', background: 'rgba(255,255,255,0.1)', color: '#fff' }}>Login</Link>
+          <Link to="/register" className="glass-btn primary" style={{ padding: '8px 20px', fontSize: '0.9rem' }}>Get Started</Link>
         </nav>
       </header>
 
-      <main style={styles.main}>
-        <section style={styles.hero}>
-          <h1 style={styles.h1}>Personalized Yoga. Better Habits. Real Progress.</h1>
-          <p style={styles.p}>
-            Take a quick assessment, get recommended poses, and track your improvement.
-          </p>
-
-          <div style={styles.ctaRow}>
-            <Link to="/assessment" style={{ ...styles.button, ...styles.primaryBtn }}>
-              Start Assessment
-            </Link>
-            <Link to="/recommendation" style={{ ...styles.button, ...styles.secondaryBtn }}>
-              View Recommendations
-            </Link>
+      {/* Main Content */}
+      <main style={{ width: '100%', maxWidth: '1200px', padding: '80px 20px', display: 'flex', flexDirection: 'column', gap: '60px', margin: '0 auto' }}>
+        
+        {/* Hero Section */}
+        <section className="fade-in-up" style={{ textAlign: 'center', maxWidth: '800px', margin: '0 auto' }}>
+          <div className="auth-header">
+            <h1 style={{ fontSize: '3.5rem', fontWeight: '800', marginBottom: '20px', background: 'linear-gradient(to right, #ffffff, #2ecc71)', WebkitBackgroundClip: 'text', color: 'transparent' }}>
+              Personalized Yoga.<br/>Better Habits. Real Progress.
+            </h1>
+            <p style={{ fontSize: '1.2rem', color: 'rgba(255,255,255,0.8)', lineHeight: '1.6' }}>
+              Take a quick assessment, get AI-recommended poses, and perfect your form with real-time geometric coaching.
+            </p>
           </div>
-
-          <div style={styles.cards}>
-            <div style={styles.card}>
-              <h3 style={styles.cardTitle}>Assessment</h3>
-              <p style={styles.cardText}>Answer a few questions and set your goal.</p>
-            </div>
-            <div style={styles.card}>
-              <h3 style={styles.cardTitle}>Recommendations</h3>
-              <p style={styles.cardText}>Get pose suggestions based on your inputs.</p>
-            </div>
-            <div style={styles.card}>
-              <h3 style={styles.cardTitle}>Live Coaching</h3>
-              <p style={styles.cardText}>Practice with guidance and track progress.</p>
-            </div>
+          
+          <div style={{ display: 'flex', gap: '20px', justifyContent: 'center', marginTop: '40px' }}>
+            <button onClick={() => navigate("/assessment")} className="glass-btn primary" style={{ padding: '15px 30px', fontSize: '1.1rem' }}>
+              Start Assessment <FiArrowRight />
+            </button>
+            <button onClick={() => navigate("/benefits")} className="glass-btn" style={{ padding: '15px 30px', fontSize: '1.1rem', background: 'rgba(255,255,255,0.1)', color: '#fff' }}>
+              Explore Benefits
+            </button>
           </div>
         </section>
 
-        <section style={styles.footer}>
-          <p style={styles.footerText}>
-            Ready to begin?{" "}
-            <Link to="/register" style={styles.footerLink}>
-              Create an account
-            </Link>
-            .
-          </p>
+        {/* Feature Cards Grid */}
+        <section className="recommendation-grid" style={{ marginTop: '20px' }}>
+          <div className="glass-card fade-in-up" style={{ animationDelay: '0.1s', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '30px' }}>
+            <FiCheckCircle size={40} color="#2ecc71" style={{ marginBottom: '20px' }} />
+            <h3 style={{ fontSize: '1.4rem', color: '#fff', marginBottom: '10px' }}>Smart Assessment</h3>
+            <p style={{ color: 'rgba(255,255,255,0.7)', lineHeight: '1.5' }}>Answer a few quick health questions to generate a highly personalized daily yoga routine.</p>
+          </div>
+
+          <div className="glass-card fade-in-up" style={{ animationDelay: '0.2s', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '30px' }}>
+            <FiActivity size={40} color="#f39c12" style={{ marginBottom: '20px' }} />
+            <h3 style={{ fontSize: '1.4rem', color: '#fff', marginBottom: '10px' }}>AI Medical Maps</h3>
+            <p style={{ color: 'rgba(255,255,255,0.7)', lineHeight: '1.5' }}>Access a massive diagnostic library linking your specific ailments to tested yoga cures.</p>
+          </div>
+
+          <div className="glass-card fade-in-up" style={{ animationDelay: '0.3s', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '30px' }}>
+            <FiVideo size={40} color="#3498db" style={{ marginBottom: '20px' }} />
+            <h3 style={{ fontSize: '1.4rem', color: '#fff', marginBottom: '10px' }}>Live Form Coaching</h3>
+            <p style={{ color: 'rgba(255,255,255,0.7)', lineHeight: '1.5' }}>Get pinpoint geometric feedback telling you exactly which limbs to bend or straighten.</p>
+          </div>
         </section>
+
       </main>
+
+      {/* Footer */}
+      <footer style={{ width: '100%', padding: '30px', textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.3)', marginTop: 'auto' }}>
+        <p style={{ color: 'rgba(255,255,255,0.6)' }}>
+          Ready to begin? <Link to="/register" style={{ color: '#2ecc71', fontWeight: 'bold', textDecoration: 'none' }}>Create an account</Link>
+        </p>
+      </footer>
+
     </div>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: "100vh",
-    background: "linear-gradient(180deg, #ffffff 0%, #f6f7fb 100%)",
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
-    color: "#111827",
-  },
-  nav: {
-    height: 70,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "0 20px",
-    borderBottom: "1px solid #e5e7eb",
-    background: "#ffffffcc",
-    backdropFilter: "blur(8px)",
-    position: "sticky",
-    top: 0,
-  },
-  brand: { fontWeight: 800, letterSpacing: 0.2, fontSize: 18 },
-  navLinks: { display: "flex", gap: 12, alignItems: "center" },
-  link: {
-    textDecoration: "none",
-    color: "#111827",
-    padding: "8px 12px",
-    borderRadius: 10,
-  },
-  primary: { background: "#111827", color: "#fff" },
-
-  main: { padding: "28px 20px", maxWidth: 1000, margin: "0 auto" },
-  hero: { padding: "30px 0" },
-  h1: { fontSize: 40, lineHeight: 1.1, margin: 0, maxWidth: 780 },
-  p: { marginTop: 14, fontSize: 16, color: "#374151", maxWidth: 620 },
-
-  ctaRow: { display: "flex", gap: 12, marginTop: 18, flexWrap: "wrap" },
-  button: {
-    textDecoration: "none",
-    padding: "12px 16px",
-    borderRadius: 12,
-    fontWeight: 700,
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primaryBtn: { background: "#111827", color: "#fff" },
-  secondaryBtn: { background: "#fff", color: "#111827", border: "1px solid #e5e7eb" },
-
-  cards: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-    gap: 14,
-    marginTop: 24,
-  },
-  card: {
-    background: "#fff",
-    border: "1px solid #e5e7eb",
-    borderRadius: 16,
-    padding: 16,
-    boxShadow: "0 6px 20px rgba(17,24,39,0.06)",
-  },
-  cardTitle: { margin: 0, fontSize: 16 },
-  cardText: { margin: "8px 0 0", color: "#4b5563", fontSize: 14 },
-
-  footer: { marginTop: 36, paddingTop: 18, borderTop: "1px solid #e5e7eb" },
-  footerText: { margin: 0, color: "#4b5563" },
-  footerLink: { color: "#111827", fontWeight: 700, textDecoration: "none" },
-};

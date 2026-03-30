@@ -1,20 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import {
-  FaBrain,
-  FaChartLine,
-  FaClock,
-  FaUserCheck,
-  FaRegSmile,
-} from "react-icons/fa";
+import { Link, useNavigate } from "react-router-dom";
+import { FiActivity, FiArrowRight, FiCamera, FiCheck, FiHeart, FiLock, FiStar, FiZap } from "react-icons/fi";
+import API from "../services/api";
 
 export default function BenefitsWithCamera() {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const canvasRef = useRef(null);
+  const navigate = useNavigate();
 
   const [cameraError, setCameraError] = useState("");
+  const [accuracy, setAccuracy] = useState(null);
+  const [detectedPose, setDetectedPose] = useState("");
+  const [predictions, setPredictions] = useState([]);
+  const [ailments, setAilments] = useState([]);
 
   useEffect(() => {
+    API.get("/all-ailments").then(res => setAilments(res.data)).catch(err => console.error(err));
+    
     async function startCamera() {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -26,15 +29,45 @@ export default function BenefitsWithCamera() {
         if (videoRef.current) videoRef.current.srcObject = stream;
       } catch (err) {
         console.error("Camera error:", err);
-        setCameraError(
-          "Unable to access camera. Allow camera permission and close other apps using the camera."
-        );
+        setCameraError("Camera access denied.");
       }
     }
 
     startCamera();
 
+    const aiInterval = setInterval(async () => {
+      if (!videoRef.current || !canvasRef.current) return;
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        canvas.width = video.videoWidth || 224;
+        canvas.height = video.videoHeight || 224;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        const base64Image = canvas.toDataURL("image/jpeg", 0.7);
+        
+        try {
+          const res = await API.post("/predict-pose", {
+            image_b64: base64Image,
+            expected_pose: "Yoga" 
+          });
+          if (res.data && typeof res.data.accuracy === 'number') {
+            setAccuracy(res.data.accuracy);
+            setDetectedPose(res.data.detected_pose || "Unknown");
+            if (res.data.all_predictions) {
+              setPredictions(res.data.all_predictions.slice(0, 5));
+            }
+          }
+        } catch (err) {
+          console.error("AI prediction error:", err);
+        }
+      }
+    }, 500);
+
     return () => {
+      clearInterval(aiInterval);
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
@@ -42,227 +75,137 @@ export default function BenefitsWithCamera() {
     };
   }, []);
 
+  const getAccuracyColor = (acc) => {
+    if (acc >= 90) return '#2ecc71';
+    if (acc >= 70) return '#f39c12';
+    return '#e74c3c';
+  };
+
   const benefits = [
-    { icon: FaBrain, title: "Mental Health", text: "Improve mental clarity and mood." },
-    { icon: FaChartLine, title: "Productivity", text: "Build consistent habits and energy." },
-    { icon: FaClock, title: "Focus", text: "Improve attention and mindfulness." },
-    { icon: FaUserCheck, title: "Progress", text: "Track your growth session by session." },
-    { icon: FaRegSmile, title: "Self-insight", text: "Understand your body and mind better." },
+    { icon: <FiHeart />, title: "Holistic Health", text: "Physical strength meets mental clarity." },
+    { icon: <FiZap />, title: "Instant Feedback", text: "AI-driven pose correction in real time." },
+    { icon: <FiStar />, title: "Personalized Path", text: "Tailored routines for your unique body." },
+    { icon: <FiLock />, title: "Secure & Private", text: "Your data is encrypted and safe." },
+    { icon: <FiActivity />, title: "Progress Tracking", text: "Watch your evolution with deep analytics." },
   ];
 
   return (
-    <div style={styles.page}>
-      <header style={styles.nav}>
-        <Link to="/" style={styles.brandLink}>
-          <div style={styles.brand}>Yogapathy</div>
-        </Link>
+    <div className="auth-page auth-bg-animated" style={{ padding: '20px', justifyContent: 'flex-start' }}>
+      <div className="recommendation-grid" style={{ gridTemplateColumns: '1fr 1.2fr', gap: '30px', maxWidth: '1200px', marginTop: '40px' }}>
+        
+        {/* Left: Benefits List */}
+        <div className="fade-in-up">
+          <div className="auth-header" style={{ textAlign: 'left', marginBottom: '30px' }}>
+            <h2 style={{ fontSize: '2.5rem' }}>Experience the Power of Yoga</h2>
+            <p>Master your practice with AI-guided assistance.</p>
+          </div>
 
-        <nav style={styles.navLinks}>
-          <Link to="/assessment" style={styles.link}>
-            Assessment
-          </Link>
-          <Link to="/recommendation" style={styles.link}>
-            Recommendations
-          </Link>
-          <Link to="/livecoaching" style={styles.link}>
-            Live Coaching
-          </Link>
-        </nav>
-      </header>
+          <div className="benefits-grid">
+            {benefits.map((b, idx) => (
+              <div key={idx} className="benefit-item-modern">
+                <div className="benefit-icon-box">{b.icon}</div>
+                <div className="benefit-content-modern">
+                  <h4>{b.title}</h4>
+                  <p>{b.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
 
-      <main style={styles.main}>
-        <div style={styles.grid}>
-          {/* Benefits */}
-          <section style={styles.card}>
-            <div style={styles.cardHeader}>
-              <h2 style={styles.h2}>Benefits</h2>
-              <span style={styles.badge}>Why it helps</span>
+          <div style={{ marginTop: '30px', display: 'flex', gap: '15px' }}>
+            <button onClick={() => navigate("/assessment")} className="glass-btn primary" style={{ flex: 1 }}>
+              Start Assessment <FiArrowRight />
+            </button>
+          </div>
+        </div>
+
+        {/* Right: Camera Preview & CTA */}
+        <div className="fade-in-up" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div className="glass-card" style={{ padding: '20px' }}>
+            <div className="auth-header" style={{ textAlign: 'left', marginBottom: '15px' }}>
+              <h2 style={{ fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <FiCamera style={{ color: '#2ecc71' }} /> Camera Preview
+              </h2>
             </div>
-
-            <div style={styles.benefitsList}>
-              {benefits.map((b, idx) => {
-                const Icon = b.icon;
-                return (
-                  <div key={idx} style={styles.benefitItem}>
-                    <div style={styles.iconWrap}>
-                      <Icon />
-                    </div>
-                    <div>
-                      <div style={styles.benefitTitle}>{b.title}</div>
-                      <div style={styles.benefitText}>{b.text}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div style={styles.ctaRow}>
-              <Link to="/assessment" style={{ ...styles.button, ...styles.secondaryBtn }}>
-                Start Assessment
-              </Link>
-              <Link to="/livecoaching" style={{ ...styles.button, ...styles.primaryBtn }}>
-                Start Live Coaching
-              </Link>
-            </div>
-          </section>
-
-          {/* Camera */}
-          <section style={styles.card}>
-            <div style={styles.cardHeader}>
-              <h2 style={styles.h2}>Camera</h2>
-              <span style={styles.badge}>Preview</span>
-            </div>
-
-            <div style={styles.videoWrap}>
+            <div className="glass-camera-container" style={{ position: 'relative' }}>
               {cameraError ? (
-                <div style={styles.errorBox}>
-                  <p style={styles.errorTitle}>Camera not available</p>
-                  <p style={styles.errorText}>{cameraError}</p>
-                  <ol style={styles.errorList}>
-                    <li>Click camera icon near the address bar → Allow</li>
-                    <li>Close Zoom/Teams/Camera app</li>
-                    <li>Refresh the page</li>
-                  </ol>
+                <div style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', color: '#fff' }}>
+                  <p>Check camera permissions</p>
                 </div>
               ) : (
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  style={styles.video}
-                />
+                <>
+                  <video ref={videoRef} autoPlay playsInline muted className="glass-camera-video" style={{ transform: 'scaleX(-1)' }} />
+                  <canvas ref={canvasRef} style={{ display: 'none' }} />
+                  {accuracy !== null && (
+                    <div style={{
+                      position: 'absolute', top: '15px', right: '15px',
+                      background: 'rgba(0,0,0,0.75)', padding: '15px',
+                      borderRadius: '15px', color: '#fff', zIndex: 10,
+                      boxShadow: '0 4px 15px rgba(0,0,0,0.3)',
+                      display: 'flex', flexDirection: 'column', minWidth: '220px'
+                    }}>
+                      <div style={{ marginBottom: '10px', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>
+                        <span style={{ fontSize: '1.3rem', fontWeight: 'bold', color: getAccuracyColor(accuracy) }}>Acc: {accuracy}%</span>
+                        <div style={{ fontSize: '0.9rem', opacity: 0.9 }}>{detectedPose !== "Unknown" ? detectedPose : "Detecting..."}</div>
+                      </div>
+                      <div style={{ fontSize: '0.8rem', color: '#ccc', marginBottom: '5px' }}>Top Predictions:</div>
+                      {predictions.map((p, idx) => (
+                        <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontSize: '0.85rem' }}>
+                          <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '140px' }} title={p.pose}>{p.pose}</span>
+                          <span style={{ fontWeight: 'bold', color: getAccuracyColor(p.accuracy) }}>{p.accuracy}%</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </div>
-
-            <p style={styles.smallText}>
-              Tip: We’re showing camera preview. Pose detection can be added later.
+            <p style={{ marginTop: '15px', color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem' }}>
+              AI tracking will automatically calibrate once you start your first session.
             </p>
-          </section>
+          </div>
+
+          <div className="glass-card" style={{ padding: '25px', background: 'rgba(46, 204, 113, 0.1)' }}>
+            <h3 style={{ color: '#fff', marginBottom: '10px' }}>Ready to Begin?</h3>
+            <p style={{ color: 'rgba(255,255,255,0.8)', marginBottom: '20px' }}>
+              Join thousands of practitioners who have improved their lives through mindful yoga.
+            </p>
+            <button onClick={() => navigate("/register")} className="glass-btn" style={{ width: '100%', background: '#fff', color: '#2ecc71' }}>
+              Create Your Account
+            </button>
+          </div>
         </div>
-      </main>
+
+      </div>
+      
+      {/* Ailments Section */}
+      {ailments.length > 0 && (
+        <div className="fade-in-up" style={{ maxWidth: '1200px', width: '100%', marginTop: '50px' }}>
+          <div className="auth-header" style={{ textAlign: 'left', marginBottom: '20px' }}>
+            <h2 style={{ fontSize: '2rem' }}>Comprehensive Illness & Yoga Guide</h2>
+            <p>Discover which poses are scientifically proven to treat specific conditions.</p>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
+            {ailments.map((ailItem, idx) => (
+              <div key={idx} className="glass-card" style={{ padding: '20px', background: 'rgba(255,255,255,0.7)' }}>
+                <h3 style={{ fontSize: '1.2rem', marginBottom: '15px', color: '#111827', borderBottom: '2px solid #2ecc71', paddingBottom: '10px', display: 'inline-block' }}>
+                  {ailItem.illness}
+                </h3>
+                <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                  {ailItem.poses.map((p, pIdx) => (
+                    <li key={pIdx} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', padding: '8px', background: 'rgba(255,255,255,0.5)', borderRadius: '8px' }}>
+                      <span style={{ fontWeight: 'bold', color: '#2c3e50', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }} title={p.pose}>{p.pose}</span>
+                      <span style={{ color: p.effectiveness >= 90 ? '#2ecc71' : '#f39c12', fontWeight: 'bold', marginLeft: '10px' }}>{p.effectiveness}% Effective</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      
     </div>
   );
 }
 
-const styles = {
-  page: {
-    minHeight: "100vh",
-    background: "linear-gradient(180deg, #ffffff 0%, #f6f7fb 100%)",
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
-    color: "#111827",
-  },
-  nav: {
-    height: 70,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "0 20px",
-    borderBottom: "1px solid #e5e7eb",
-    background: "#ffffffcc",
-    backdropFilter: "blur(8px)",
-    position: "sticky",
-    top: 0,
-    zIndex: 10,
-  },
-  brand: { fontWeight: 800, letterSpacing: 0.2, fontSize: 18 },
-  brandLink: { textDecoration: "none", color: "inherit" },
-  navLinks: { display: "flex", gap: 12, alignItems: "center" },
-  link: {
-    textDecoration: "none",
-    color: "#111827",
-    padding: "8px 12px",
-    borderRadius: 10,
-  },
-
-  main: { padding: "18px 20px", maxWidth: 1100, margin: "0 auto" },
-
-  grid: {
-    display: "grid",
-    gridTemplateColumns: "1fr 1fr",
-    gap: 14,
-  },
-
-  card: {
-    background: "#fff",
-    border: "1px solid #e5e7eb",
-    borderRadius: 16,
-    padding: 16,
-    boxShadow: "0 6px 20px rgba(17,24,39,0.06)",
-  },
-  cardHeader: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 10,
-  },
-  h2: { margin: 0, fontSize: 18 },
-  badge: {
-    fontSize: 12,
-    fontWeight: 900,
-    padding: "6px 10px",
-    borderRadius: 999,
-    background: "#111827",
-    color: "#fff",
-  },
-
-  benefitsList: { display: "grid", gap: 10, marginTop: 6 },
-  benefitItem: {
-    display: "flex",
-    gap: 12,
-    alignItems: "center",
-    padding: 12,
-    borderRadius: 14,
-    border: "1px solid #e5e7eb",
-    background: "#fafafa",
-  },
-  iconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    display: "grid",
-    placeItems: "center",
-    background: "#111827",
-    color: "#fff",
-    fontSize: 18,
-    flex: "0 0 auto",
-  },
-  benefitTitle: { fontWeight: 900, fontSize: 14, marginBottom: 2 },
-  benefitText: { color: "#4b5563", fontSize: 13 },
-
-  ctaRow: { display: "flex", gap: 12, marginTop: 14, flexWrap: "wrap" },
-  button: {
-    textDecoration: "none",
-    padding: "12px 16px",
-    borderRadius: 12,
-    fontWeight: 900,
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primaryBtn: { background: "#111827", color: "#fff" },
-  secondaryBtn: { background: "#fff", color: "#111827", border: "1px solid #e5e7eb" },
-
-  videoWrap: {
-    borderRadius: 14,
-    overflow: "hidden",
-    border: "1px solid #e5e7eb",
-    background: "#0b1220",
-    minHeight: 320,
-    display: "grid",
-    placeItems: "center",
-  },
-  video: {
-    width: "100%",
-    height: 340,
-    objectFit: "cover",
-    display: "block",
-  },
-
-  errorBox: { padding: 14, color: "#fff" },
-  errorTitle: { margin: 0, fontSize: 16, fontWeight: 900, color: "#fecaca" },
-  errorText: { margin: "8px 0 10px", color: "#e5e7eb" },
-  errorList: { margin: 0, paddingLeft: 18, color: "#e5e7eb", fontSize: 13 },
-
-  smallText: { margin: "10px 0 0", fontSize: 12, color: "#6b7280" },
-};
